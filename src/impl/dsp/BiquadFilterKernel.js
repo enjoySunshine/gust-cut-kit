@@ -41,6 +41,44 @@ class BiquadFilterKernel {
     this._y2 = flushDenormalFloatToZero(y2);
   }
 
+  processWithCoefficientSequence(input, output, inNumSamples, sequence) {
+    let x0;
+    let x1 = this._x1;
+    let x2 = this._x2;
+    let y0;
+    let y1 = this._y1;
+    let y2 = this._y2;
+
+    for (let i = 0; i < inNumSamples; i++) {
+      const j = i * 5;
+      const b0 = sequence[j];
+      const b1 = sequence[j + 1];
+      const b2 = sequence[j + 2];
+      const a1 = sequence[j + 3];
+      const a2 = sequence[j + 4];
+
+      x0 = input[i];
+      y0 = (b0 * x0) + (b1 * x1) + (b2 * x2) - (a1 * y1) - (a2 * y2);
+
+      x2 = x1;
+      x1 = x0;
+      y2 = y1;
+      y1 = y0;
+
+      output[i] = y0;
+    }
+
+    this._x1 = flushDenormalFloatToZero(x1);
+    this._x2 = flushDenormalFloatToZero(x2);
+    this._y1 = flushDenormalFloatToZero(y1);
+    this._y2 = flushDenormalFloatToZero(y2);
+
+    if (inNumSamples > 0) {
+      const j = (inNumSamples - 1) * 5;
+      this.coefficients = [ sequence[j], sequence[j + 1], sequence[j + 2], sequence[j + 3], sequence[j + 4] ];
+    }
+  }
+
   processWithCoefficients(input, output, inNumSamples, coefficients) {
     let b0 = this.coefficients[0];
     let b1 = this.coefficients[1];
